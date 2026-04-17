@@ -50,6 +50,28 @@ agent-cli greet Alice
 # Hello, Alice!
 ```
 
+### Multiple exports
+
+A single file can export multiple named functions. Select one with `script:exportName`:
+
+```ts
+// deploy.cli.ts
+export async function deploy(args: string[]) {
+  console.log("Deploying to", args[0]);
+}
+
+export async function rollback(args: string[]) {
+  console.log("Rolling back");
+}
+```
+
+```sh
+agent-cli deploy:deploy    # runs deploy()
+agent-cli deploy:rollback  # runs rollback()
+```
+
+If you run a file without a default export and don't specify an export name, the error message will list the available named exports.
+
 ## Script discovery
 
 agent-cli searches the current directory recursively for `.cli.ts` files, skipping `node_modules` and hidden directories. If a direct path exists it is used; otherwise the first matching filename is used.

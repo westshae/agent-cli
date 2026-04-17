@@ -3,7 +3,19 @@ import { resolve, join, basename } from "path";
 import { pathToFileURL } from "url";
 
 export async function run(scriptArg: string, args: string[]): Promise<void> {
-  const resolved = resolveScript(scriptArg);
+  let exportName: string | undefined;
+  let fileArg = scriptArg;
+
+  const colonIdx = scriptArg.lastIndexOf(":");
+  if (colonIdx > -1) {
+    const suffix = scriptArg.slice(colonIdx + 1);
+    if (/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(suffix)) {
+      exportName = suffix;
+      fileArg = scriptArg.slice(0, colonIdx);
+    }
+  }
+
+  const resolved = resolveScript(fileArg);
 
   if (!resolved.endsWith(".cli.ts")) {
     throw new Error(`Only .cli.ts files are allowed: "${resolved}"`);
@@ -15,15 +27,38 @@ export async function run(scriptArg: string, args: string[]): Promise<void> {
 
   const mod = await import(pathToFileURL(resolved).href);
 
-  if (typeof mod.default !== "function") {
-    throw new Error(`Script must export a default function: "${resolved}"`);
-  }
+  const namedFns = Object.keys(mod).filter(
+    (k) => k !== "default" && typeof mod[k] === "function"
+  );
 
-  try {
-    await mod.default(args);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    throw new Error(`Script "${resolved}" threw an error: ${message}`);
+  if (exportName !== undefined) {
+    if (typeof mod[exportName] !== "function") {
+      const available = namedFns.join(", ");
+      throw new Error(
+        `Export "${exportName}" not found in "${resolved}". Available exports: ${available || "none"}`
+      );
+    }
+    try {
+      await mod[exportName](args);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      throw new Error(`Script "${resolved}" threw an error: ${message}`);
+    }
+  } else {
+    if (typeof mod.default !== "function") {
+      if (namedFns.length > 0) {
+        throw new Error(
+          `Script must export a default function: "${resolved}". Use script:exportName to call a named export: ${namedFns.join(", ")}`
+        );
+      }
+      throw new Error(`Script must export a default function: "${resolved}"`);
+    }
+    try {
+      await mod.default(args);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      throw new Error(`Script "${resolved}" threw an error: ${message}`);
+    }
   }
 }
 
