@@ -1,0 +1,23 @@
+{
+  "name": "agent-cli",
+  "version": "0.0.1",
+  "description": "Run predefined .cli.ts scripts from the command line — designed for use by AI agents",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "agent-cli": "./bin/agent-cli.js"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "tsx": "^4.19.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.0.0"
+  }
+}
